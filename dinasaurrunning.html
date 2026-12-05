@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dino Grammar Runner • English Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(180deg, #FEF9EE 0%, #FDECC8 100%);
+      color: #1E293B;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    @keyframes popScale {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+    .anim-pop {
+      animation: popScale 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .anim-pulse-btn {
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+
+  <!-- TOP HUD HEADER -->
+  <header class="w-full bg-white/95 backdrop-blur-xs border-b-4 border-amber-200 px-3 sm:px-6 py-2.5 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 border-b-4 border-amber-600 flex items-center justify-center text-2xl shadow-xs">
+          🦖
+        </div>
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+            Grammar Challenge
+          </span>
+          <h1 class="font-display text-lg sm:text-2xl font-bold text-slate-800 leading-tight">
+            Dino Grammar Runner
+          </h1>
+        </div>
+      </div>
+
+      <!-- Live Stats Pills -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Hearts -->
+        <div id="hudHearts" class="flex items-center gap-1 bg-rose-50 border-2 border-rose-200 px-3 py-1.5 rounded-2xl text-lg sm:text-xl font-black text-rose-600" title="Lives">
+          ❤️❤️❤️
+        </div>
+
+        <!-- Questions Cleared -->
+        <div class="flex items-center gap-1.5 bg-purple-50 border-2 border-purple-200 px-3.5 py-1.5 rounded-2xl text-base sm:text-lg font-extrabold text-purple-900">
+          <span>❓</span>
+          <span id="hudQuestions">0 / 17</span>
+        </div>
+
+        <!-- Score -->
+        <div class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 px-3.5 py-1.5 rounded-2xl text-base sm:text-lg font-extrabold text-amber-900">
+          <span>⭐</span>
+          <span id="hudScore">0</span>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="soundBtn" type="button" onclick="toggleSound()" title="Toggle Sound" class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 active:translate-y-0.5 border-b-4 border-slate-300 flex items-center justify-center text-xl transition cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GAME STAGE -->
+  <main class="flex-grow flex flex-col items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-6xl">
+
+      <!-- GAME VIEWPORT CARD -->
+      <div class="relative w-full bg-white rounded-3xl border-4 border-amber-300 shadow-xl overflow-hidden">
+
+        <!-- Next Question Cactus Rhythm Indicator Bar -->
+        <div class="bg-amber-50 border-b-2 border-amber-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold">
+          <div class="flex items-center gap-2 text-slate-700">
+            <span>🌵 Rhythm:</span>
+            <div id="rhythmDots" class="flex items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm">1. Cactus</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm">2. Cactus</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300 text-xs sm:text-sm">3. Question ⭐</span>
+            </div>
+          </div>
+          <div id="streakDisplay" class="text-amber-700">
+            🔥 Streak: 0
+          </div>
+        </div>
+
+        <!-- RESPONSIVE CANVAS WRAPPER -->
+        <div id="canvasWrapper" class="relative w-full h-[310px] sm:h-[380px] md:h-[420px] bg-[#FFFBEB]">
+          <canvas id="gameCanvas"></canvas>
+
+          <!-- ==================== START OVERLAY ==================== -->
+          <div id="startOverlay" class="absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4 z-20">
+            <div class="bg-white rounded-3xl border-4 border-amber-300 p-6 sm:p-8 max-w-xl w-full text-center shadow-2xl anim-pop">
+              <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 font-extrabold text-sm sm:text-base px-4 py-1.5 rounded-full mb-3">
+                <span>🦖</span>
+                <span>Jump 2 Cacti → Answer 1 Grammar Question!</span>
+              </div>
+
+              <h2 class="font-display text-3xl sm:text-4xl font-bold text-slate-800 mb-2">
+                Ready to Run &amp; Learn?
+              </h2>
+
+              <p class="text-base sm:text-lg font-bold text-slate-600 mb-5">
+                Press <span class="bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg text-slate-800">Space</span>, <span class="bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg text-slate-800">↑</span>, or <span class="bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg text-slate-800">Tap</span> to jump over normal cacti. Every 3rd cactus unlocks one of the <strong>17 Grammar Questions</strong>!
+              </p>
+
+              <!-- Order Mode Toggle -->
+              <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span class="font-extrabold text-slate-700 text-base sm:text-lg">Question Order:</span>
+                <div class="inline-flex bg-white p-1 rounded-xl border-2 border-amber-200">
+                  <button id="orderSeqBtn" type="button" onclick="setOrderMode(false)" class="px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base bg-amber-400 text-slate-900 shadow-xs cursor-pointer transition">
+                    1 → 17 Worksheet Order
+                  </button>
+                  <button id="orderShuffleBtn" type="button" onclick="setOrderMode(true)" class="px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 cursor-pointer transition">
+                    🔀 Shuffle
+                  </button>
+                </div>
+              </div>
+
+              <button type="button" onclick="startGame()" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 active:translate-y-1 text-white font-display text-2xl sm:text-3xl font-bold px-10 py-4 rounded-3xl border-b-8 border-emerald-700 shadow-lg cursor-pointer transition anim-pulse-btn">
+                ▶️ START RUNNING!
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== QUESTION MODAL OVERLAY ==================== -->
+          <div id="questionOverlay" class="hidden absolute inset-0 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 z-30 overflow-y-auto">
+            <div class="bg-white rounded-3xl border-4 border-purple-400 p-5 sm:p-7 max-w-3xl w-full shadow-2xl anim-pop my-auto">
+              <!-- Modal Header -->
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span id="qBadge" class="inline-flex items-center gap-1.5 bg-purple-100 text-purple-900 font-display text-lg sm:text-xl font-bold px-4 py-1 rounded-full">
+                  🌟 Question 1 of 17
+                </span>
+                <span id="qCategoryTag" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+                  Part A • Grammar Choice
+                </span>
+              </div>
+
+              <!-- Question Prompt (Large 20px-24px Legible Text) -->
+              <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5 mb-4">
+                <p id="qPromptText" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                  You should .................. me you were going to be late!
+                </p>
+              </div>
+
+              <!-- 4 Answer Buttons -->
+              <div id="qOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <!-- Populated by JS -->
+              </div>
+
+              <!-- Feedback & Explanation Box -->
+              <div id="qFeedbackBox" class="hidden rounded-2xl p-4 border-2 mb-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 id="qFeedbackTitle" class="font-display text-xl font-bold"></h4>
+                    <p id="qExplanationText" class="text-base sm:text-lg font-bold mt-1"></p>
+                  </div>
+                  <button id="qContinueBtn" type="button" onclick="resumeAfterQuestion()" class="shrink-0 bg-emerald-500 hover:bg-emerald-600 active:translate-y-0.5 text-white font-display text-xl font-bold px-6 py-3 rounded-2xl border-b-4 border-emerald-700 cursor-pointer transition">
+                    Super Jump! 🦖💨
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== END / VICTORY OVERLAY ==================== -->
+          <div id="endOverlay" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 z-30 overflow-y-auto">
+            <div class="bg-white rounded-3xl border-4 border-amber-400 p-5 sm:p-7 max-w-3xl w-full shadow-2xl anim-pop my-auto max-h-[92%] overflow-y-auto">
+              <div class="text-center mb-5">
+                <div id="endEmoji" class="text-5xl sm:text-6xl mb-2">🏆</div>
+                <h2 id="endTitle" class="font-display text-3xl sm:text-4xl font-bold text-slate-800">
+                  Quest Complete!
+                </h2>
+                <p id="endSubtitle" class="text-lg sm:text-xl font-bold text-slate-600 mt-1">
+                  You finished all 17 English Grammar Questions!
+                </p>
+              </div>
+
+              <!-- Score Summary Cards -->
+              <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                  <div class="text-xs sm:text-sm font-extrabold uppercase text-amber-700">Final Score</div>
+                  <div id="finalScoreVal" class="font-display text-2xl sm:text-3xl font-bold text-amber-900">0</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+                  <div class="text-xs sm:text-sm font-extrabold uppercase text-emerald-700">Accuracy</div>
+                  <div id="finalAccuracyVal" class="font-display text-2xl sm:text-3xl font-bold text-emerald-900">0/17</div>
+                </div>
+                <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+                  <div class="text-xs sm:text-sm font-extrabold uppercase text-purple-700">Best Streak</div>
+                  <div id="finalStreakVal" class="font-display text-2xl sm:text-3xl font-bold text-purple-900">0</div>
+                </div>
+              </div>
+
+              <!-- Missed Questions Review List -->
+              <div id="missedReviewSection" class="hidden mb-5">
+                <h3 class="font-display text-xl font-bold text-rose-700 mb-2">
+                  📝 Review Missed Questions:
+                </h3>
+                <div id="missedListContainer" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" onclick="copyResultForTeacher()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-500 active:translate-y-0.5 text-slate-950 font-display text-xl font-bold px-6 py-3.5 rounded-2xl border-b-4 border-amber-600 cursor-pointer transition">
+                  📋 Copy Result for Teacher
+                </button>
+                <button type="button" onclick="startGame()" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 active:translate-y-0.5 text-white font-display text-xl font-bold px-6 py-3.5 rounded-2xl border-b-4 border-emerald-700 cursor-pointer transition">
+                  🔄 Play Again
+                </button>
+              </div>
+              <p id="copyFeedbackMsg" class="text-center text-base font-extrabold text-emerald-700 mt-3 min-h-[24px]"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOBILE & DESKTOP BIG JUMP CONTROLS BAR -->
+        <div class="bg-slate-50 border-t-2 border-slate-200 p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-sm sm:text-base font-bold text-slate-600 text-center sm:text-left">
+            💡 <strong>Controls:</strong> Press <kbd class="px-2 py-0.5 bg-white border border-slate-300 rounded-md font-extrabold">SPACE</kbd> / <kbd class="px-2 py-0.5 bg-white border border-slate-300 rounded-md font-extrabold">↑</kbd> or tap the big button to jump!
+          </div>
+
+          <button id="bigJumpBtn" type="button" onpointerdown="handleJumpInput(event)" class="w-full sm:w-64 bg-amber-400 hover:bg-amber-500 active:translate-y-1 text-slate-950 font-display text-2xl font-bold py-3.5 px-8 rounded-2xl border-b-6 border-amber-600 shadow-md cursor-pointer transition">
+            🦖 JUMP!
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. COMPLETE 17-QUESTION BANK FROM WORKSHEETS (PARTS A, B, C)
+       ========================================================================= */
+    const RAW_QUESTIONS = [
+      // PART A (1-8)
+      {
+        id: 1,
+        section: "Part A • Multiple Choice",
+        prompt: "You should .................. me you were going to be late!",
+        options: [
+          { label: "A", text: "tell" },
+          { label: "B", text: "have told" },
+          { label: "C", text: "to tell" },
+          { label: "D", text: "to have told" }
+        ],
+        correctLabel: "B",
+        explanation: "'should have + V3/ed' expresses regret or criticism about a past action."
+      },
+      {
+        id: 2,
+        section: "Part A • Multiple Choice",
+        prompt: "The football match .................. have finished by now. It started over four hours ago!",
+        options: [
+          { label: "A", text: "must" },
+          { label: "B", text: "ought" },
+          { label: "C", text: "can't" },
+          { label: "D", text: "wouldn't" }
+        ],
+        correctLabel: "A",
+        explanation: "'must have + V3/ed' expresses a strong logical deduction about the past."
+      },
+      {
+        id: 3,
+        section: "Part A • Multiple Choice",
+        prompt: "I wonder if you know where ..................",
+        options: [
+          { label: "A", text: "is the post office?" },
+          { label: "B", text: "is the post office." },
+          { label: "C", text: "the post office is?" },
+          { label: "D", text: "the post office is." }
+        ],
+        correctLabel: "D",
+        explanation: "Indirect statements ('I wonder if...') use statement word order (S + V) and end with a full stop."
+      },
+      {
+        id: 4,
+        section: "Part A • Multiple Choice",
+        prompt: "You don't eat meat, .................. you?",
+        options: [
+          { label: "A", text: "are" },
+          { label: "B", text: "eat" },
+          { label: "C", text: "have" },
+          { label: "D", text: "do" }
+        ],
+        correctLabel: "D",
+        explanation: "A negative present simple clause ('don't eat') takes a positive question tag: 'do you?'."
+      },
+      {
+        id: 5,
+        section: "Part A • Multiple Choice",
+        prompt: "Let's see what's on at the cinema, .................. ?",
+        options: [
+          { label: "A", text: "do we" },
+          { label: "B", text: "shall us" },
+          { label: "C", text: "shall we" },
+          { label: "D", text: "let us" }
+        ],
+        correctLabel: "C",
+        explanation: "The fixed question tag after 'Let's...' is always 'shall we?'."
+      },
+      {
+        id: 6,
+        section: "Part A • Multiple Choice",
+        prompt: "She .................. have bought the tickets today, but I can't be sure.",
+        options: [
+          { label: "A", text: "must" },
+          { label: "B", text: "might" },
+          { label: "C", text: "can't" },
+          { label: "D", text: "shouldn't" }
+        ],
+        correctLabel: "B",
+        explanation: "'might have + V3/ed' expresses past possibility when the speaker is not sure."
+      },
+      {
+        id: 7,
+        section: "Part A • Multiple Choice",
+        prompt: "Could you tell us ..................",
+        options: [
+          { label: "A", text: "when you were born?" },
+          { label: "B", text: "when you were born." },
+          { label: "C", text: "when were you born?" },
+          { label: "D", text: "when were you born." }
+        ],
+        correctLabel: "A",
+        explanation: "Embedded questions inside 'Could you tell us...' use statement order ('you were born') and end with '?'."
+      },
+      {
+        id: 8,
+        section: "Part A • Multiple Choice",
+        prompt: "I'm sleeping in Jim's room tonight, .................. I?",
+        options: [
+          { label: "A", text: "am not" },
+          { label: "B", text: "don't" },
+          { label: "C", text: "aren't" },
+          { label: "D", text: "isn't" }
+        ],
+        correctLabel: "C",
+        explanation: "The standard irregular question tag for 'I am...' is 'aren't I?'."
+      },
+
+      // PART B (9-14: Phrasal Verb Sentence Matching)
+      {
+        id: 9,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: Someone broke ..................",
+        options: [
+          { label: "A", text: "into our neighbour's house yesterday." },
+          { label: "B", text: "up at half past seven." },
+          { label: "C", text: "in whenever you like." },
+          { label: "D", text: "these things away and then I'll be ready." }
+        ],
+        correctLabel: "A",
+        explanation: "'break into' means to enter a building by force in order to steal."
+      },
+      {
+        id: 10,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: I'll just put ..................",
+        options: [
+          { label: "A", text: "these things away and then I'll be ready." },
+          { label: "B", text: "up, I'll start cooking dinner." },
+          { label: "C", text: "into our neighbour's house yesterday." },
+          { label: "D", text: "up soon, you'll be late for school." }
+        ],
+        correctLabel: "A",
+        explanation: "'put something away' means to tidy things into their proper place."
+      },
+      {
+        id: 11,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: Mum always wakes me ..................",
+        options: [
+          { label: "A", text: "up at half past seven." },
+          { label: "B", text: "in whenever you like." },
+          { label: "C", text: "into our neighbour's house yesterday." },
+          { label: "D", text: "these things away and then I'll be ready." }
+        ],
+        correctLabel: "A",
+        explanation: "'wake someone up' means to stop someone from sleeping."
+      },
+      {
+        id: 12,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: If you wash these plates ..................",
+        options: [
+          { label: "A", text: "up, I'll start cooking dinner." },
+          { label: "B", text: "in whenever you like." },
+          { label: "C", text: "up at half past seven." },
+          { label: "D", text: "into our neighbour's house yesterday." }
+        ],
+        correctLabel: "A",
+        explanation: "'wash up' means to wash the dishes and plates after a meal."
+      },
+      {
+        id: 13,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: The flat is empty, so you can move ..................",
+        options: [
+          { label: "A", text: "in whenever you like." },
+          { label: "B", text: "up at half past seven." },
+          { label: "C", text: "into our neighbour's house yesterday." },
+          { label: "D", text: "up, I'll start cooking dinner." }
+        ],
+        correctLabel: "A",
+        explanation: "'move in' means to start living in a new house or flat."
+      },
+      {
+        id: 14,
+        section: "Part B • Match Sentences",
+        prompt: "Match to complete: If you don't get ..................",
+        options: [
+          { label: "A", text: "up soon, you'll be late for school." },
+          { label: "B", text: "in whenever you like." },
+          { label: "C", text: "these things away and then I'll be ready." },
+          { label: "D", text: "up, I'll start cooking dinner." }
+        ],
+        correctLabel: "A",
+        explanation: "'get up' means to wake up and get out of bed."
+      },
+
+      // PART C (15-17: Additional Modal Perfect Questions)
+      {
+        id: 15,
+        section: "Part C • Modal Perfects",
+        prompt: "Ronny .................. have gone to Switzerland, but I'm not totally sure.",
+        options: [
+          { label: "A", text: "must" },
+          { label: "B", text: "could" },
+          { label: "C", text: "can't" },
+          { label: "D", text: "should" }
+        ],
+        correctLabel: "B",
+        explanation: "'could have + V3/ed' indicates past possibility when we are not completely certain."
+      },
+      {
+        id: 16,
+        section: "Part C • Modal Perfects",
+        prompt: "You .................. have lied to me! Why didn't you tell me the truth?",
+        options: [
+          { label: "A", text: "mustn't" },
+          { label: "B", text: "might not" },
+          { label: "C", text: "shouldn't" },
+          { label: "D", text: "couldn't" }
+        ],
+        correctLabel: "C",
+        explanation: "'shouldn't have + V3/ed' is used to criticize a wrong action in the past."
+      },
+      {
+        id: 17,
+        section: "Part C • Modal Perfects",
+        prompt: "Helen .................. to have seen a doctor weeks ago. Why didn't she?",
+        options: [
+          { label: "A", text: "ought" },
+          { label: "B", text: "should" },
+          { label: "C", text: "must" },
+          { label: "D", text: "can't" }
+        ],
+        correctLabel: "A",
+        explanation: "'ought to have + V3/ed' has the same meaning as 'should have' and requires 'to'."
+      }
+    ];
+
+    /* =========================================================================
+       2. RETRO WEB AUDIO SOUND SYNTHESIZER (NO EXTERNAL FILES NEEDED)
+       ========================================================================= */
+    let soundOn = true;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!soundOn) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playBeep(freq, duration, delay = 0, type = 'square', vol = 0.08, endFreq = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function sfxJump() {
+      playBeep(260, 0.14, 0, 'square', 0.07, 560);
+    }
+
+    function sfxSuperJump() {
+      playBeep(380, 0.16, 0, 'triangle', 0.12, 880);
+      playBeep(587, 0.22, 0.09, 'triangle', 0.12, 1174);
+    }
+
+    function sfxCorrect() {
+      playBeep(523.25, 0.14, 0.00, 'triangle', 0.14);
+      playBeep(659.25, 0.14, 0.09, 'triangle', 0.14);
+      playBeep(783.99, 0.24, 0.18, 'triangle', 0.16);
+    }
+
+    function sfxWrong() {
+      playBeep(210, 0.18, 0.00, 'sawtooth', 0.09, 175);
+      playBeep(165, 0.24, 0.14, 'sawtooth', 0.09, 130);
+    }
+
+    function sfxBonk() {
+      playBeep(150, 0.22, 0, 'sawtooth', 0.11, 75);
+    }
+
+    function sfxQuestionAlert() {
+      playBeep(587.33, 0.11, 0.00, 'sine', 0.13);
+      playBeep(880.00, 0.16, 0.09, 'sine', 0.13);
+    }
+
+    function sfxVictory() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.33, 0.48, 0.60];
+      notes.forEach((f, i) => playBeep(f, 0.22, times[i], 'triangle', 0.15));
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) playBeep(660, 0.1, 0, 'sine', 0.1);
+    }
+
+    /* =========================================================================
+       3. GAME ENGINE STATE & CANVAS SETUP
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    let canvasW = 900;
+    let canvasH = 380;
+    let groundY = 315;
+
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = Math.max(320, Math.floor(rect.width));
+      canvasH = Math.max(260, Math.floor(rect.height));
+      canvas.width = canvasW * dpr;
+      canvas.height = canvasH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      groundY = canvasH - 58;
+      if (dino) {
+        if (!dino.isJumping) dino.y = groundY - dino.h;
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Game State Variables
+    let gameState = 'START'; // 'START' | 'RUNNING' | 'QUESTION' | 'ENDED'
+    let shuffleQuestions = false;
+    let questionDeck = [];
+    let currentQuestionIdx = 0;
+    let score = 0;
+    let hearts = 3;
+    let streak = 0;
+    let bestStreak = 0;
+    let correctCount = 0;
+    let missedQuestions = [];
+
+    // Rhythm Counter: 2 Normal Cacti -> 1 Question Cactus (every 3rd obstacle is a Question Cactus)
+    let spawnCounter = 0; // 1, 2 = normal; 3 = question; 4, 5 = normal; 6 = question...
+    let nextSpawnTimer = 0;
+    let gameSpeed = 360; // pixels per second
+    let distanceScoreTimer = 0;
+    let screenShakeTimer = 0;
+    let invulnTimer = 0;
+    let lastTimestamp = 0;
+
+    // Dino Object
+    const dino = {
+      x: 84,
+      y: 240,
+      w: 52,
+      h: 58,
+      vy: 0,
+      gravity: 1950,
+      jumpVelocity: -730,
+      isJumping: false,
+      legTimer: 0,
+      legFrame: 0,
+      blinkTimer: 0,
+      isBlinking: false,
+      expression: 'happy', // 'happy' | 'surprised' | 'hurt'
+      starTrailTimer: 0
+    };
+
+    // World Objects
+    let obstacles = [];
+    let clouds = [];
+    let pebbles = [];
+    let particles = [];
+    let activeQuestionObstacle = null;
+
+    function initEnvironment() {
+      clouds = [
+        { x: canvasW * 0.22, y: 58, scale: 1.0, speed: 24 },
+        { x: canvasW * 0.58, y: 42, scale: 0.85, speed: 18 },
+        { x: canvasW * 0.88, y: 74, scale: 1.1, speed: 28 }
+      ];
+      pebbles = [];
+      for (let i = 0; i < 26; i++) {
+        pebbles.push({
+          x: Math.random() * canvasW,
+          y: groundY + 10 + Math.random() * 34,
+          w: 4 + Math.random() * 8,
+          h: 3 + Math.random() * 2,
+          color: Math.random() > 0.5 ? '#D97706' : '#B45309'
+        });
+      }
+    }
+
+    function setOrderMode(isShuffle) {
+      shuffleQuestions = isShuffle;
+      const seqBtn = document.getElementById('orderSeqBtn');
+      const shufBtn = document.getElementById('orderShuffleBtn');
+      if (!isShuffle) {
+        seqBtn.className = 'px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base bg-amber-400 text-slate-900 shadow-xs cursor-pointer transition';
+        shufBtn.className = 'px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      } else {
+        shufBtn.className = 'px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base bg-amber-400 text-slate-900 shadow-xs cursor-pointer transition';
+        seqBtn.className = 'px-3.5 py-1.5 rounded-lg font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      }
+    }
+
+    function buildQuestionDeck() {
+      const copy = RAW_QUESTIONS.map(q => ({
+        ...q,
+        options: shuffleQuestions
+          ? [...q.options].sort(() => Math.random() - 0.5)
+          : [...q.options]
+      }));
+      if (shuffleQuestions) {
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+      }
+      return copy;
+    }
+
+    /* =========================================================================
+       4. GAME LIFECYCLE & CONTROLS
+       ========================================================================= */
+    function startGame() {
+      ensureAudio();
+      resizeCanvas();
+
+      questionDeck = buildQuestionDeck();
+      currentQuestionIdx = 0;
+      score = 0;
+      hearts = 3;
+      streak = 0;
+      bestStreak = 0;
+      correctCount = 0;
+      missedQuestions = [];
+
+      spawnCounter = 0;
+      obstacles = [];
+      particles = [];
+      activeQuestionObstacle = null;
+      nextSpawnTimer = 0.85;
+      gameSpeed = Math.min(410, Math.max(330, canvasW * 0.42));
+      screenShakeTimer = 0;
+      invulnTimer = 0;
+
+      dino.x = canvasW < 520 ? 52 : 88;
+      dino.y = groundY - dino.h;
+      dino.vy = 0;
+      dino.isJumping = false;
+      dino.expression = 'happy';
+      dino.starTrailTimer = 0;
+
+      initEnvironment();
+      updateHUD();
+      updateRhythmIndicator();
+
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('questionOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+
+      gameState = 'RUNNING';
+      lastTimestamp = performance.now();
+    }
+
+    function handleJumpInput(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (gameState !== 'RUNNING') return;
+      if (!dino.isJumping) {
+        dino.vy = dino.jumpVelocity;
+        dino.isJumping = true;
+        dino.expression = 'surprised';
+        sfxJump();
+        spawnDustParticles(dino.x + 18, groundY, '#D97706', 6);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (gameState === 'RUNNING') {
+          e.preventDefault();
+          handleJumpInput();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState === 'RUNNING') {
+        handleJumpInput(e);
+      }
+    });
+
+    /* =========================================================================
+       5. OBSTACLE SPAWNING (EXACT 2 NORMAL CACTI -> 1 QUESTION CACTUS RHYTHM)
+       ========================================================================= */
+    function spawnNextObstacle() {
+      // Stop spawning new obstacles once all 17 question cacti have been spawned
+      const questionCactiSpawned = Math.floor(spawnCounter / 3);
+      if (questionCactiSpawned >= RAW_QUESTIONS.length) {
+        return;
+      }
+
+      spawnCounter++;
+      const isQuestionCactus = (spawnCounter % 3 === 0);
+
+      if (isQuestionCactus) {
+        const qIndex = (spawnCounter / 3) - 1;
+        obstacles.push({
+          type: 'question',
+          questionIndex: qIndex,
+          x: canvasW + 40,
+          y: groundY - 64,
+          w: 44,
+          h: 64,
+          cleared: false,
+          triggered: false,
+          pulsePhase: 0
+        });
+      } else {
+        const variant = Math.random() > 0.45 ? 'double' : 'single';
+        const w = variant === 'double' ? 52 : 32;
+        const h = variant === 'double' ? 50 : 54;
+        obstacles.push({
+          type: 'normal',
+          variant,
+          x: canvasW + 30,
+          y: groundY - h,
+          w,
+          h,
+          cleared: false
+        });
+      }
+
+      // Generous, fair spacing between cacti
+      nextSpawnTimer = isQuestionCactus ? 1.55 : (1.28 + Math.random() * 0.35);
+    }
+
+    function spawnDustParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x,
+          y,
+          vx: -80 - Math.random() * 140,
+          vy: -40 - Math.random() * 120,
+          size: 4 + Math.random() * 5,
+          color,
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+    }
+
+    function spawnStarParticles(x, y, count = 14) {
+      const colors = ['#FACC15', '#A855F7', '#38BDF8', '#4ADE80', '#FB7185'];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const speed = 90 + Math.random() * 130;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 6 + Math.random() * 5,
+          color: colors[i % colors.length],
+          life: 0.65
+        });
+      }
+    }
+
+    /* =========================================================================
+       6. QUESTION MODAL & GRAMMAR CHALLENGE LOGIC
+       ========================================================================= */
+    function triggerQuestionChallenge(obs) {
+      gameState = 'QUESTION';
+      obs.triggered = true;
+      activeQuestionObstacle = obs;
+      sfxQuestionAlert();
+
+      const qObj = questionDeck[obs.questionIndex];
+      const qNum = obs.questionIndex + 1;
+
+      document.getElementById('qBadge').textContent = `🌟 Question ${qNum} of ${questionDeck.length}`;
+      document.getElementById('qCategoryTag').textContent = qObj.section;
+      document.getElementById('qPromptText').textContent = qObj.prompt;
+
+      const optionsGrid = document.getElementById('qOptionsGrid');
+      optionsGrid.innerHTML = '';
+
+      // Re-label display letters A, B, C, D cleanly while keeping original correctness check
+      const displayLetters = ['A', 'B', 'C', 'D'];
+      qObj.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left bg-slate-50 hover:bg-purple-50 active:translate-y-0.5 border-3 border-slate-200 hover:border-purple-400 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 transition cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-9 h-9 rounded-xl bg-purple-600 text-white font-display text-lg font-bold flex items-center justify-center shrink-0">
+            ${displayLetters[idx]}
+          </span>
+          <span class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug">
+            ${opt.text}
+          </span>
+        `;
+        btn.onclick = () => submitGrammarAnswer(btn, opt, qObj);
+        optionsGrid.appendChild(btn);
+      });
+
+      const fbBox = document.getElementById('qFeedbackBox');
+      fbBox.classList.add('hidden');
+
+      document.getElementById('questionOverlay').classList.remove('hidden');
+    }
+
+    function submitGrammarAnswer(clickedBtn, selectedOption, qObj) {
+      const allBtns = document.querySelectorAll('#qOptionsGrid button');
+      allBtns.forEach(b => (b.disabled = true));
+
+      const isCorrect = (selectedOption.label === qObj.correctLabel);
+      const correctOptionObj = qObj.options.find(o => o.label === qObj.correctLabel);
+
+      // Highlight correct and wrong buttons
+      allBtns.forEach((btn, idx) => {
+        const optAtIdx = qObj.options[idx];
+        if (optAtIdx.label === qObj.correctLabel) {
+          btn.className = 'w-full text-left bg-emerald-100 border-3 border-emerald-500 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 shadow-xs';
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.className = 'w-full text-left bg-rose-100 border-3 border-rose-500 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 opacity-90';
+        } else {
+          btn.className = 'w-full text-left bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 opacity-55';
+        }
+      });
+
+      const fbBox = document.getElementById('qFeedbackBox');
+      const fbTitle = document.getElementById('qFeedbackTitle');
+      const fbExp = document.getElementById('qExplanationText');
+      const contBtn = document.getElementById('qContinueBtn');
+
+      currentQuestionIdx++;
+
+      if (isCorrect) {
+        sfxCorrect();
+        correctCount++;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+        const bonus = 100 + (streak > 1 ? 20 : 0);
+        score += bonus;
+
+        fbBox.className = 'rounded-2xl p-4 border-2 bg-emerald-50 border-emerald-300 text-emerald-950 anim-pop';
+        fbTitle.textContent = `🎉 Correct! +${bonus} Points!`;
+        fbExp.textContent = `💡 ${qObj.explanation}`;
+        contBtn.textContent = currentQuestionIdx >= questionDeck.length ? 'Finish Quest! 🏆' : 'Super Jump! 🦖💨';
+      } else {
+        sfxWrong();
+        streak = 0;
+        hearts = Math.max(0, hearts - 1);
+        missedQuestions.push({
+          prompt: qObj.prompt,
+          yourAnswer: selectedOption.text,
+          correctAnswer: correctOptionObj ? correctOptionObj.text : '',
+          explanation: qObj.explanation
+        });
+
+        fbBox.className = 'rounded-2xl p-4 border-2 bg-rose-50 border-rose-300 text-rose-950 anim-pop';
+        fbTitle.textContent = `❌ Not quite! Correct answer: "${correctOptionObj.text}"`;
+        fbExp.textContent = `💡 ${qObj.explanation}`;
+        contBtn.textContent = hearts === 0
+          ? 'See Final Results 📊'
+          : (currentQuestionIdx >= questionDeck.length ? 'Finish Quest! 🏆' : 'Hop & Continue 🦖');
+      }
+
+      fbBox.classList.remove('hidden');
+      updateHUD();
+      updateRhythmIndicator();
+    }
+
+    function resumeAfterQuestion() {
+      document.getElementById('questionOverlay').classList.add('hidden');
+
+      // Check Game Over (0 hearts) or All 17 Questions Finished
+      if (hearts <= 0) {
+        finishGame(false);
+        return;
+      }
+      if (currentQuestionIdx >= questionDeck.length) {
+        finishGame(true);
+        return;
+      }
+
+      // Super-jump Dino cleanly over the Question Cactus!
+      if (activeQuestionObstacle) {
+        activeQuestionObstacle.cleared = true;
+        spawnStarParticles(activeQuestionObstacle.x + 20, activeQuestionObstacle.y + 20, 18);
+      }
+
+      dino.y = groundY - dino.h;
+      dino.vy = -780;
+      dino.isJumping = true;
+      dino.expression = 'happy';
+      dino.starTrailTimer = 0.85;
+      sfxSuperJump();
+
+      // Clear any overlapping normal obstacle right behind it for fairness
+      obstacles = obstacles.filter(o => o === activeQuestionObstacle || o.x > dino.x + 260);
+      nextSpawnTimer = 1.25;
+
+      gameState = 'RUNNING';
+      lastTimestamp = performance.now();
+    }
+
+    /* =========================================================================
+       7. HUD & RHYTHM TRACKER UPDATES
+       ========================================================================= */
+    function updateHUD() {
+      const heartIcons = '❤️'.repeat(hearts) + '🖤'.repeat(Math.max(0, 3 - hearts));
+      document.getElementById('hudHearts').textContent = heartIcons;
+      document.getElementById('hudQuestions').textContent = `${currentQuestionIdx} / ${RAW_QUESTIONS.length}`;
+      document.getElementById('hudScore').textContent = score;
+      document.getElementById('streakDisplay').textContent = `🔥 Streak: ${streak}`;
+    }
+
+    function updateRhythmIndicator() {
+      // Determine how many normal cacti cleared in current cycle (0, 1, or 2)
+      const cyclePos = spawnCounter % 3; // 0 = ready for 1st cactus, 1 = 1st spawned, 2 = 2nd spawned
+      const dots = document.getElementById('rhythmDots');
+      if (cyclePos === 0) {
+        dots.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-xs sm:text-sm">1. Cactus</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs sm:text-sm">2. Cactus</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs sm:text-sm">3. Question ⭐</span>
+        `;
+      } else if (cyclePos === 1) {
+        dots.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm">✓ Cactus 1</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-xs sm:text-sm">2. Cactus</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs sm:text-sm">3. Question ⭐</span>
+        `;
+      } else {
+        dots.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm">✓ Cactus 1</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm">✓ Cactus 2</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-xs sm:text-sm animate-pulse">3. Question Next! ⭐</span>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       8. VICTORY / GAME OVER & COPY RESULT FOR TEACHER
+       ========================================================================= */
+    function finishGame(completedAll) {
+      gameState = 'ENDED';
+      if (completedAll) {
+        sfxVictory();
+        document.getElementById('endEmoji').textContent = '🏆';
+        document.getElementById('endTitle').textContent = 'Amazing Job, Grammar Champion!';
+        document.getElementById('endSubtitle').textContent = `You cleared all ${RAW_QUESTIONS.length} grammar challenges!`;
+      } else {
+        document.getElementById('endEmoji').textContent = '🦖';
+        document.getElementById('endTitle').textContent = 'Good Effort! Out of Hearts!';
+        document.getElementById('endSubtitle').textContent = `You answered ${currentQuestionIdx} of ${RAW_QUESTIONS.length} questions. Try again for a higher score!`;
+      }
+
+      document.getElementById('finalScoreVal').textContent = score;
+      document.getElementById('finalAccuracyVal').textContent = `${correctCount}/${RAW_QUESTIONS.length}`;
+      document.getElementById('finalStreakVal').textContent = bestStreak;
+      document.getElementById('copyFeedbackMsg').textContent = '';
+
+      const reviewSec = document.getElementById('missedReviewSection');
+      const reviewList = document.getElementById('missedListContainer');
+      reviewList.innerHTML = '';
+
+      if (missedQuestions.length > 0) {
+        reviewSec.classList.remove('hidden');
+        missedQuestions.forEach((m, idx) => {
+          const item = document.createElement('div');
+          item.className = 'bg-rose-50/80 border-2 border-rose-200 rounded-2xl p-3 text-left';
+          item.innerHTML = `
+            <p class="font-extrabold text-slate-900 text-sm sm:text-base">${idx + 1}. ${m.prompt}</p>
+            <p class="text-xs sm:text-sm font-bold text-rose-700 mt-1">Your answer: ${m.yourAnswer} • <span class="text-emerald-700">Correct: ${m.correctAnswer}</span></p>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">💡 ${m.explanation}</p>
+          `;
+          reviewList.appendChild(item);
+        });
+      } else {
+        reviewSec.classList.add('hidden');
+      }
+
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    function copyResultForTeacher() {
+      const summaryLines = [
+        `🦖 Dino Grammar Runner — Student Result`,
+        `⭐ Score: ${score} pts`,
+        `✅ Accuracy: ${correctCount}/${RAW_QUESTIONS.length} correct`,
+        `🔥 Best Streak: ${bestStreak}`,
+        missedQuestions.length > 0
+          ? `📝 Missed (${missedQuestions.length}): ${missedQuestions.map(m => m.correctAnswer).join(' | ')}`
+          : `🏆 Perfect 100% Score!`
+      ].join('\n');
+
+      const msgEl = document.getElementById('copyFeedbackMsg');
+      let copied = false;
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = summaryLines;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {
+        copied = false;
+      }
+
+      if (copied) {
+        sfxCorrect();
+        msgEl.textContent = '✅ Result copied! Paste it into Zalo / Messenger / Zoom chat to send to your teacher.';
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summaryLines).then(() => {
+          sfxCorrect();
+          msgEl.textContent = '✅ Result copied! Paste it into your chat to send to your teacher.';
+        }, () => {
+          msgEl.textContent = summaryLines;
+        });
+      } else {
+        msgEl.textContent = summaryLines;
+      }
+    }
+
+    /* =========================================================================
+       9. MAIN SIMULATION UPDATE & RENDERING LOOP
+       ========================================================================= */
+    function update(dt) {
+      if (gameState !== 'RUNNING') return;
+
+      // Gradually scale speed slightly with progress, capped for fairness
+      const targetSpeed = 350 + Math.min(110, currentQuestionIdx * 6);
+      gameSpeed += (targetSpeed - gameSpeed) * Math.min(1, dt * 2);
+
+      // Score ticks up gently while running
+      distanceScoreTimer += dt;
+      if (distanceScoreTimer >= 0.12) {
+        score += 1;
+        distanceScoreTimer = 0;
+        document.getElementById('hudScore').textContent = score;
+      }
+
+      if (screenShakeTimer > 0) screenShakeTimer = Math.max(0, screenShakeTimer - dt);
+      if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+      if (dino.starTrailTimer > 0) {
+        dino.starTrailTimer = Math.max(0, dino.starTrailTimer - dt);
+        if (Math.random() < 0.65) {
+          spawnStarParticles(dino.x + 10, dino.y + dino.h * 0.6, 2);
+        }
+      }
+
+      // Dino Jump Physics
+      if (dino.isJumping) {
+        dino.vy += dino.gravity * dt;
+        dino.y += dino.vy * dt;
+        if (dino.y >= groundY - dino.h) {
+          dino.y = groundY - dino.h;
+          dino.vy = 0;
+          dino.isJumping = false;
+          if (invulnTimer <= 0) dino.expression = 'happy';
+          spawnDustParticles(dino.x + 22, groundY, '#D97706', 5);
+        }
+      } else {
+        // Running leg animation
+        dino.legTimer += dt * (gameSpeed / 340);
+        if (dino.legTimer >= 0.11) {
+          dino.legFrame = (dino.legFrame + 1) % 2;
+          dino.legTimer = 0;
+        }
+      }
+
+      // Blinking animation
+      dino.blinkTimer += dt;
+      if (!dino.isBlinking && dino.blinkTimer > 3.2) {
+        dino.isBlinking = true;
+        dino.blinkTimer = 0;
+      } else if (dino.isBlinking && dino.blinkTimer > 0.14) {
+        dino.isBlinking = false;
+        dino.blinkTimer = 0;
+      }
+
+      // Clouds & Pebbles scrolling
+      clouds.forEach(c => {
+        c.x -= c.speed * dt;
+        if (c.x < -120) c.x = canvasW + 90;
+      });
+      pebbles.forEach(p => {
+        p.x -= gameSpeed * dt;
+        if (p.x < -20) p.x = canvasW + 10 + Math.random() * 40;
+      });
+
+      // Spawn Obstacles
+      nextSpawnTimer -= dt;
+      if (nextSpawnTimer <= 0) {
+        spawnNextObstacle();
+      }
+
+      // Update Obstacles & Check Collisions
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= gameSpeed * dt;
+        if (obs.type === 'question') {
+          obs.pulsePhase += dt * 5;
+        }
+
+        // Question Cactus Trigger (Approaching right before collision!)
+        if (obs.type === 'question' && !obs.triggered && !obs.cleared) {
+          const triggerZoneX = dino.x + dino.w + 34;
+          if (obs.x <= triggerZoneX && obs.x + obs.w >= dino.x) {
+            triggerQuestionChallenge(obs);
+            return;
+          }
+        }
+
+        // Normal Cactus Collision & Clearing
+        if (obs.type === 'normal' && !obs.cleared) {
+          if (obs.x + obs.w < dino.x) {
+            obs.cleared = true;
+            score += 15;
+            document.getElementById('hudScore').textContent = score;
+            updateRhythmIndicator();
+          } else if (invulnTimer <= 0) {
+            // Forgiving AABB hitbox
+            const padX = 10;
+            const padY = 8;
+            const hit =
+              dino.x + padX < obs.x + obs.w - 6 &&
+              dino.x + dino.w - padX > obs.x + 6 &&
+              dino.y + padY < obs.y + obs.h - 4 &&
+              dino.y + dino.h - padY > obs.y + 6;
+
+            if (hit) {
+              obs.cleared = true;
+              sfxBonk();
+              screenShakeTimer = 0.35;
+              invulnTimer = 1.35;
+              dino.expression = 'hurt';
+              streak = 0;
+              hearts = Math.max(0, hearts - 1);
+              updateHUD();
+              spawnDustParticles(obs.x + obs.w / 2, obs.y + obs.h / 2, '#EF4444', 14);
+
+              if (hearts <= 0) {
+                finishGame(false);
+                return;
+              }
+            }
+          }
+        }
+
+        if (obs.x + obs.w < -80) {
+          obstacles.splice(i, 1);
+        }
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 320 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    /* =========================================================================
+       10. CLEAN RETRO-MODERN VECTOR DRAWING FUNCTIONS
+       ========================================================================= */
+    function drawCloud(c) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#FDE68A';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 12, 18, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.arc(22, 4, 24, Math.PI * 1.1, Math.PI * 1.95);
+      ctx.arc(48, 12, 18, Math.PI * 1.5, Math.PI * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawNormalCactus(obs) {
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+
+      const drawSingleStem = (offsetX, w, h) => {
+        // Main stem
+        ctx.fillStyle = '#16A34A';
+        ctx.strokeStyle = '#14532D';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(offsetX + w * 0.28, 0, w * 0.44, h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Left arm
+        ctx.beginPath();
+        ctx.roundRect(offsetX, h * 0.28, w * 0.32, h * 0.16, 6);
+        ctx.roundRect(offsetX, h * 0.16, w * 0.16, h * 0.26, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Right arm
+        ctx.beginPath();
+        ctx.roundRect(offsetX + w * 0.68, h * 0.38, w * 0.32, h * 0.16, 6);
+        ctx.roundRect(offsetX + w * 0.84, h * 0.24, w * 0.16, h * 0.28, 6);
+        ctx.fill();
+        ctx.stroke();
+      };
+
+      if (obs.variant === 'double') {
+        drawSingleStem(0, 26, obs.h);
+        drawSingleStem(26, 26, obs.h * 0.86);
+      } else {
+        drawSingleStem(0, obs.w, obs.h);
+      }
+      ctx.restore();
+    }
+
+    function drawQuestionCactus(obs) {
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+
+      const glowScale = 1 + Math.sin(obs.pulsePhase) * 0.08;
+
+      // Sparkling Golden/Purple Aura
+      const grad = ctx.createRadialGradient(obs.w / 2, obs.h / 2, 6, obs.w / 2, obs.h / 2, 52 * glowScale);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0.72)');
+      grad.addColorStop(0.6, 'rgba(168, 85, 247, 0.35)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(obs.w / 2, obs.h / 2, 52 * glowScale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden-Purple Magical Cactus Body
+      ctx.fillStyle = '#F59E0B';
+      ctx.strokeStyle = '#6B21A8';
+      ctx.lineWidth = 3.5;
+
+      // Stem
+      ctx.beginPath();
+      ctx.roundRect(obs.w * 0.26, 0, obs.w * 0.48, obs.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Arms
+      ctx.beginPath();
+      ctx.roundRect(0, obs.h * 0.28, obs.w * 0.3, obs.h * 0.16, 6);
+      ctx.roundRect(0, obs.h * 0.14, obs.w * 0.16, obs.h * 0.28, 6);
+      ctx.roundRect(obs.w * 0.7, obs.h * 0.36, obs.w * 0.3, obs.h * 0.16, 6);
+      ctx.roundRect(obs.w * 0.84, obs.h * 0.2, obs.w * 0.16, obs.h * 0.3, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Floating '?' Badge above Question Cactus
+      const floatY = -28 + Math.sin(obs.pulsePhase * 1.2) * 5;
+      ctx.fillStyle = '#7E22CE';
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(obs.w / 2, floatY, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 20px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', obs.w / 2, floatY + 1);
+
+      ctx.restore();
+    }
+
+    function drawDino() {
+      ctx.save();
+      // Blink visibility slightly during invulnerability frames
+      if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      ctx.translate(dino.x, dino.y);
+
+      const mainGreen = '#10B981';
+      const darkOutline = '#064E3B';
+      const bellyCream = '#A7F3D0';
+
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = darkOutline;
+      ctx.fillStyle = mainGreen;
+
+      // Tail
+      ctx.beginPath();
+      ctx.moveTo(12, 34);
+      ctx.lineTo(-4, 24);
+      ctx.lineTo(12, 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Legs (Animated running or tucked jump)
+      if (dino.isJumping) {
+        // Both legs tucked neatly in mid-air
+        ctx.beginPath();
+        ctx.roundRect(16, 46, 9, 10, 4);
+        ctx.roundRect(29, 46, 9, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (dino.legFrame === 0) {
+        ctx.beginPath();
+        ctx.roundRect(15, 45, 9, 13, 4);
+        ctx.roundRect(29, 45, 9, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(15, 45, 9, 8, 4);
+        ctx.roundRect(29, 45, 9, 13, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Torso
+      ctx.beginPath();
+      ctx.roundRect(12, 22, 28, 26, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Belly patch
+      ctx.fillStyle = bellyCream;
+      ctx.beginPath();
+      ctx.roundRect(24, 27, 13, 17, 6);
+      ctx.fill();
+
+      // Tiny T-Rex Arm
+      ctx.fillStyle = mainGreen;
+      ctx.beginPath();
+      ctx.roundRect(36, 30, 11, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Head
+      ctx.beginPath();
+      ctx.roundRect(20, 2, 32, 24, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Eye
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(38, 11, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (dino.isBlinking) {
+        ctx.beginPath();
+        ctx.moveTo(34, 11);
+        ctx.lineTo(42, 11);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(39.5, 11, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Expression Mouth
+      ctx.strokeStyle = darkOutline;
+      ctx.lineWidth = 2.5;
+      if (dino.expression === 'surprised') {
+        ctx.fillStyle = '#F43F5E';
+        ctx.beginPath();
+        ctx.arc(44, 19, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (dino.expression === 'hurt') {
+        ctx.beginPath();
+        ctx.moveTo(39, 20);
+        ctx.lineTo(47, 17);
+        ctx.stroke();
+      } else {
+        // Happy smile
+        ctx.beginPath();
+        ctx.arc(42, 17, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      if (screenShakeTimer > 0) {
+        const mag = screenShakeTimer * 18;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // Warm Desert Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#FEF9C3');
+      skyGrad.addColorStop(1, '#FFFBEB');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvasW, groundY);
+
+      // Decorative Desert Sun
+      ctx.fillStyle = '#FDE047';
+      ctx.beginPath();
+      ctx.arc(canvasW - 95, 58, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clouds
+      clouds.forEach(drawCloud);
+
+      // Distant Soft Sand Dunes
+      ctx.fillStyle = '#FDE68A';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.quadraticCurveTo(canvasW * 0.25, groundY - 34, canvasW * 0.52, groundY);
+      ctx.quadraticCurveTo(canvasW * 0.78, groundY - 28, canvasW, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground Sand Strip
+      ctx.fillStyle = '#FCD34D';
+      ctx.fillRect(0, groundY, canvasW, canvasH - groundY);
+
+      // Ground Horizon Line
+      ctx.strokeStyle = '#92400E';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(canvasW, groundY);
+      ctx.stroke();
+
+      // Scrolling Pebbles
+      pebbles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 2);
+        ctx.fill();
+      });
+
+      // Obstacles
+      obstacles.forEach(obs => {
+        if (obs.type === 'question') {
+          drawQuestionCactus(obs);
+        } else {
+          drawNormalCactus(obs);
+        }
+      });
+
+      // Dino
+      drawDino();
+
+      // Particles
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      initEnvironment();
+      dino.y = groundY - dino.h;
+      lastTimestamp = performance.now();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
